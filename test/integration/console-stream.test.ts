@@ -14,6 +14,7 @@ import { runMigrations } from '../../src/db/migrate.js';
 import { ROLE_IDS } from '../../src/db/seed/reference-data.js';
 import { removeFloorUser } from '../helpers/floor-user.js';
 import { seedLoginFixtures, clearLoginFixtures, VENUE_ID } from '../helpers/login-fixtures.js';
+import { loginCsrf } from '../helpers/login-csrf.js';
 import { consoleStreamOf } from '../../src/realtime/console-stream.js';
 
 // The console stream over a real WebSocket server: the cookie and Origin are checked on
@@ -83,6 +84,7 @@ afterAll(async () => {
 async function accessFor(email: string): Promise<string> {
   const res = await request(base)
     .post('/api/v1/staff/auth/login')
+    .use(loginCsrf())
     .set('Origin', ORIGIN)
     .send({ email, password: PASSWORD });
   expect(res.status).toBe(200);
