@@ -14,7 +14,7 @@ import { runMigrations } from '../../src/db/migrate.js';
 import { ROLE_IDS } from '../../src/db/seed/reference-data.js';
 import { removeFloorUser } from '../helpers/floor-user.js';
 import { seedLoginFixtures, clearLoginFixtures, VENUE_ID } from '../helpers/login-fixtures.js';
-import { loginCsrf } from '../helpers/login-csrf.js';
+import { accessTokenFor } from '../helpers/access-token.js';
 import { consoleStreamOf } from '../../src/realtime/console-stream.js';
 
 // The console stream over a real WebSocket server: the cookie and Origin are checked on
@@ -58,7 +58,6 @@ beforeAll(async () => {
     env: { ...env, CORS_ORIGINS: [ORIGIN] },
     logger,
     pool,
-    mailer: { send: () => Promise.resolve() },
     consoleHeartbeatMs: 50,
   });
   server = http.createServer(application);
@@ -81,17 +80,8 @@ afterAll(async () => {
   await pool.end();
 });
 
-async function accessFor(email: string): Promise<string> {
-  const res = await request(base)
-    .post('/api/v1/staff/auth/login')
-    .use(loginCsrf())
-    .set('Origin', ORIGIN)
-    .send({ email, password: PASSWORD });
-  expect(res.status).toBe(200);
-  const line = (res.headers['set-cookie'] as unknown as string[]).find((c) =>
-    c.startsWith('bp_s_at='),
-  );
-  return (line ?? '').split(';')[0]?.slice('bp_s_at='.length) ?? '';
+function accessFor(email: string): Promise<string> {
+  return accessTokenFor(pool, env, email);
 }
 
 function open(cookie: string | null, origin = ORIGIN): WebSocket {
