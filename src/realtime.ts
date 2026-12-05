@@ -1,5 +1,5 @@
 import { createServer, type Server } from 'node:http';
-import { createBroker, createTokenVerifier, type Broker } from '@barpraza/service-kit';
+import { createBroker, createSessionDenylist, createTokenVerifier, type Broker } from '@barpraza/service-kit';
 import { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { buildApp } from './app.js';
@@ -33,6 +33,8 @@ export async function startRealtime(
     accessCookieName: config.STAFF_COOKIE,
     verifier: createTokenVerifier({ jwksUrl: config.JWKS_URL, issuer: config.JWT_ISSUER }),
     isRevoked: (deviceId) => state.isRevoked(deviceId),
+    isSessionRevoked: (sessionId) => createSessionDenylist(commands).has(sessionId),
+    onError,
     allowedOrigins: config.CSRF_ALLOWED_ORIGINS,
     heartbeatMs: options.heartbeatMs ?? HEARTBEAT_MS,
   });
