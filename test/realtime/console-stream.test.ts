@@ -15,6 +15,7 @@ interface Scenario {
   verified: boolean;
   sessionActive: boolean;
   permissions: string[];
+  broken?: boolean;
 }
 
 let scenario: Scenario = { verified: true, sessionActive: true, permissions: ['orders.view'] };
@@ -34,7 +35,10 @@ beforeAll(async () => {
           : null,
       ),
     isSessionAndStaffActive: () => Promise.resolve(scenario.sessionActive),
-    permissionsForRole: () => Promise.resolve(scenario.permissions),
+    permissionsForRole: () =>
+      scenario.broken
+        ? Promise.reject(new Error('database is down'))
+        : Promise.resolve(scenario.permissions),
     allowedOrigins: [ORIGIN],
     hub,
     heartbeatMs: HEARTBEAT_MS,
@@ -143,5 +147,36 @@ describe('console stream upgrade rules', () => {
     expect(() => {
       hub.publish({ type: 'venue.status', data: {}, at: 'now' });
     }).not.toThrow();
+  });
+});
+
+describe('console stream delivery and failures', () => {
+  it('sends each event of the hub to an open console', async () => {
+    scenario = { verified: true, sessionActive: true, permissions: ['orders.view'] };
+    const socket = connect(STREAM, GOOD);
+    await new Promise<void>((resolve) => {
+      socket.once('open', () => {
+        resolve();
+      });
+    });
+    const received = new Promise<string>((resolve) => {
+      socket.once('message', (raw: Buffer) => {
+        resolve(raw.toString('utf8'));
+      });
+    });
+
+    hub.publish({ type: 'order.created', data: { id: 1 }, at: 'now' });
+
+    expect(JSON.parse(await received)).toEqual({
+      type: 'order.created',
+      data: { id: 1 },
+      at: 'now',
+    });
+    socket.close();
+  });
+
+  it('answers 500 when the access check itself fails', async () => {
+    scenario = { verified: true, sessionActive: true, permissions: ['orders.view'], broken: true };
+    expect(await refusal(connect(STREAM, GOOD))).toContain('500');
   });
 });
