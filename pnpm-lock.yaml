@@ -184,8 +184,8 @@ importers:
         specifier: 0.7.0
         version: 0.7.0
       '@barpraza/service-kit':
-        specifier: 0.10.2
-        version: 0.10.2(@types/node@26.6.6)
+        specifier: 0.11.0
+        version: 0.11.0(@types/node@26.6.6)
       express:
         specifier: 5.3.0
         version: 5.3.0
@@ -203,8 +203,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@barpraza/testing':
-        specifier: 0.5.2
-        version: 0.5.2(@types/node@26.6.6)(bare-buffer@3.7.3)
+        specifier: 0.5.3
+        version: 0.5.3(@types/node@26.6.6)(bare-buffer@3.7.3)
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.15.0)
@@ -279,12 +279,12 @@ packages:
   '@barpraza/contracts@0.7.0':
     resolution: {integrity: sha512-0eJ+aDDUxqzYU2ZiZrKWK/bipdRLhr5uPFhhJ887P4pu6M3YPlaHM80lRoA2VuHwXzW8DoNBf0DXPRzEV663kQ==}
 
-  '@barpraza/service-kit@0.10.2':
-    resolution: {integrity: sha512-Ho3hJDeExFObR2Sd091+/ciff1pFaMpUkiqYc0wkqos0F7Hjq49Zi0hHbPRWOdFWiApqjGt5v0Qqw4vmsVtjXA==}
+  '@barpraza/service-kit@0.11.0':
+    resolution: {integrity: sha512-n335yFVQiy6s6de73BjM8Z7naDkstk5GumEI0GSRyIm9SVo8o4VcAnrZXySgfdWDIe7Xp7Bw3B7YbZg+8mKXsQ==}
     hasBin: true
 
-  '@barpraza/testing@0.5.2':
-    resolution: {integrity: sha512-nJIVnU63MPy8lt5VDFNRpddzOcS2SnIlpgM9ojNn0VYIjlp7dIridN83KjU114zVUCSd4uxhTFINSnyyBYjxOA==}
+  '@barpraza/testing@0.5.3':
+    resolution: {integrity: sha512-JkeHwfFsGPcJ2qRrBdJ08VnWGuIvVhRbHrEyfUR15NypaCKNDTLSwZg4M56rvrV3xrtbTZLSZwzC+KwJ+d4QFQ==}
 
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
@@ -2512,7 +2512,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@barpraza/service-kit@0.10.2(@types/node@26.6.6)':
+  '@barpraza/service-kit@0.11.0(@types/node@26.6.6)':
     dependencies:
       '@barpraza/contracts': 0.7.0
       '@opentelemetry/api': 1.10.0
@@ -2540,10 +2540,10 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@barpraza/testing@0.5.2(@types/node@26.6.6)(bare-buffer@3.7.3)':
+  '@barpraza/testing@0.5.3(@types/node@26.6.6)(bare-buffer@3.7.3)':
     dependencies:
       '@barpraza/contracts': 0.7.0
-      '@barpraza/service-kit': 0.10.2(@types/node@26.6.6)
+      '@barpraza/service-kit': 0.11.0(@types/node@26.6.6)
       '@testcontainers/mysql': 12.2.2(bare-buffer@3.7.3)
       '@testcontainers/rabbitmq': 12.2.2(bare-buffer@3.7.3)
       ajv: 8.20.0

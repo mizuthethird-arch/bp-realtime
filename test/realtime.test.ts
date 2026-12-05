@@ -1,4 +1,4 @@
-import { createBroker, createLogger, type Broker } from '@barpraza/service-kit';
+import { createBroker, createLogger, createSessionDenylist, type Broker } from '@barpraza/service-kit';
 import { startRabbit, type RabbitHandle } from '@barpraza/testing';
 import { Redis } from 'ioredis';
 import request from 'supertest';
@@ -121,6 +121,17 @@ describe('two realtime instances', () => {
     const message = nextMessage(socket as NonNullable<typeof socket>);
     await brokers[0]?.close();
     expect((await message).type).toBe('resync');
+  });
+
+  it('closes the console of a session identity ended, and refuses it afterwards', async () => {
+    const sockets = await both({ sid: 'ended' });
+    const codes = sockets.map(closeCode);
+    const commands = new Redis(config().VALKEY_URL);
+    await createSessionDenylist(commands).add(['ended']);
+    commands.disconnect();
+    expect(await Promise.all(codes)).toEqual([4401, 4401]);
+    const again = connect(String(bases[0]), await identity.sign({ sid: 'ended' }));
+    expect(await refusal(again)).toContain('401');
   });
 
   it('is ready when Valkey and RabbitMQ answer', async () => {

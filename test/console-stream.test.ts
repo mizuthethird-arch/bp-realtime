@@ -38,6 +38,7 @@ async function start(overrides: Partial<ConsoleStreamDeps> = {}): Promise<void> 
     accessCookieName: COOKIE,
     verifier: createTokenVerifier({ jwksUrl: identity.url, issuer: ISSUER }),
     isRevoked: () => Promise.resolve(false),
+    isSessionRevoked: () => Promise.resolve(false),
     allowedOrigins: [ORIGIN],
     heartbeatMs: 40,
     ...overrides,
@@ -133,6 +134,40 @@ describe('delivery', () => {
     stream.deliver(revoke('tablet'));
     expect(() => stream.deliver(toVenue(VENUE))).not.toThrow();
     await closeCode(socket);
+  });
+});
+
+describe('revoked sessions', () => {
+  it('refuses the upgrade of a revoked session', async () => {
+    await start({ isSessionRevoked: (id) => Promise.resolve(id === 'gone') });
+    expect(await refusal(connect(base, await identity.sign({ sid: 'gone' })))).toContain('401');
+    await opened(connect(base, await identity.sign({ sid: 'live' })));
+  });
+
+  it('closes an open console with 4401 once its session is ended', async () => {
+    const ended = new Set<string>();
+    await start({ revocationCheckMs: 20, isSessionRevoked: (id) => Promise.resolve(ended.has(id)) });
+    const gone = await opened(connect(base, await identity.sign({ sid: 'gone' })));
+    const live = await opened(connect(base, await identity.sign({ sid: 'live' })));
+    const code = closeCode(gone);
+    ended.add('gone');
+    expect(await code).toBe(4401);
+    expect(live.readyState).toBe(live.OPEN);
+  });
+
+  it('keeps consoles open and reports it when the check fails', async () => {
+    let broken = false;
+    const errors: unknown[] = [];
+    await start({
+      revocationCheckMs: 20,
+      onError: (error) => errors.push(error),
+      isSessionRevoked: () => (broken ? Promise.reject(new Error('down')) : Promise.resolve(false)),
+    });
+    const socket = await opened(connect(base, await identity.sign({ sid: 'live' })));
+    broken = true;
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(errors.length).toBeGreaterThan(0);
+    expect(socket.readyState).toBe(socket.OPEN);
   });
 });
 

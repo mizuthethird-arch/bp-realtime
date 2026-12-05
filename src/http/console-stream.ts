@@ -13,6 +13,10 @@ export interface ConsoleStreamDeps {
   accessCookieName: string;
   verifier: TokenVerifier;
   isRevoked: (deviceId: string) => Promise<boolean>;
+  isSessionRevoked: (sessionId: string) => Promise<boolean>;
+  /** How often open consoles are checked for an ended session. Default 1 s. */
+  revocationCheckMs?: number;
+  onError?: (error: unknown) => void;
   allowedOrigins: ReadonlyArray<string>;
   heartbeatMs: number;
   /** A console with more than this waiting to be sent is dropped. Default 1 MB. */
@@ -22,6 +26,7 @@ export interface ConsoleStreamDeps {
 interface Session {
   venueId: string;
   deviceId: string | null;
+  sessionId: string | null;
   /** When the access token ends, in milliseconds. */
   endsAt: number;
 }
@@ -64,9 +69,11 @@ async function authorize(deps: ConsoleStreamDeps, req: IncomingMessage): Promise
   if (!claims || typeof venueId !== 'string') return '401 Unauthorized';
   const deviceId = typeof claims['dev'] === 'string' ? claims['dev'] : null;
   if (deviceId !== null && (await deps.isRevoked(deviceId))) return '401 Unauthorized';
+  const sessionId = typeof claims['sid'] === 'string' ? claims['sid'] : null;
+  if (sessionId !== null && (await deps.isSessionRevoked(sessionId))) return '401 Unauthorized';
   const permissions = claims['permissions'];
   if (!Array.isArray(permissions) || !permissions.includes('orders.view')) return '403 Forbidden';
-  return { venueId, deviceId, endsAt: Number(claims.exp) * 1000 };
+  return { venueId, deviceId, sessionId, endsAt: Number(claims.exp) * 1000 };
 }
 
 /**
@@ -92,6 +99,19 @@ export function createConsoleStream(deps: ConsoleStreamDeps): ConsoleStream {
     }
   }, deps.heartbeatMs);
   timer.unref();
+
+  /** Closes the consoles whose session identity ended. A failed check is retried on the next round. */
+  async function closeRevoked(): Promise<void> {
+    for (const [socket, client] of clients) {
+      if (client.sessionId !== null && (await deps.isSessionRevoked(client.sessionId))) {
+        socket.close(SESSION_ENDED, 'session ended');
+      }
+    }
+  }
+  const revocations = setInterval(() => {
+    closeRevoked().catch((error: unknown) => deps.onError?.(error));
+  }, deps.revocationCheckMs ?? 1000);
+  revocations.unref();
 
   function register(socket: WebSocket, session: Session): void {
     const client: Client = { ...session, alive: true };
@@ -141,6 +161,7 @@ export function createConsoleStream(deps: ConsoleStreamDeps): ConsoleStream {
     },
     close() {
       clearInterval(timer);
+      clearInterval(revocations);
       for (const socket of clients.keys()) socket.terminate();
       wss.close();
     },
