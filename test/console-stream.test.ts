@@ -14,6 +14,7 @@ import {
   ORIGIN,
   refusal,
   startIdentity,
+  STREAM,
   VENUE,
 } from './helpers.js';
 
@@ -110,6 +111,20 @@ describe('delivery', () => {
     stream.deliver(revoke('tablet'));
     expect(await code).toBe(4401);
     expect([phone.readyState, laptop.readyState]).toEqual([phone.OPEN, laptop.OPEN]);
+  });
+
+  it('answers a console that comes back with the time of its last message with a resync hint', async () => {
+    await start();
+    const socket = connect(base, await identity.sign(), ORIGIN, `${STREAM}?since=2026-12-05T10:00:00.000Z`);
+    expect(await nextMessage(socket)).toMatchObject({ type: 'resync', data: {} });
+  });
+
+  it('sends no hint to a console that opens for the first time', async () => {
+    await start();
+    const socket = await opened(connect(base, await identity.sign()));
+    const got = nextMessage(socket);
+    stream.deliver(toVenue(VENUE));
+    expect(await got).toEqual(message);
   });
 
   it('asks every console to resync', async () => {

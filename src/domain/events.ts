@@ -31,7 +31,8 @@ export function readEvent(content: Buffer): Delivery {
   const event = eventSchemas[type].parse(body);
   const base = { id: event.id, venueId: event.venue_id };
   if (event.type === 'device.revoked') return { ...base, kind: 'revoke', deviceId: event.data.device_id };
-  return { ...base, kind: 'message', message: { type: event.type, data: event.data, at: event.occurred_at } };
+  const data = event.type === 'order.created' ? { ...event.data, sound_cue: event.data.channel === 'app' } : event.data;
+  return { ...base, kind: 'message', message: { type: event.type, data, at: event.occurred_at } };
 }
 
 export function resyncMessage(at: Date): ClientMessage {
