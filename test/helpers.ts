@@ -37,6 +37,8 @@ const PRODUCERS: Record<string, string> = {
   'venue.status': 'venue',
   'device.revoked': 'identity',
   'menu.availability': 'catalog',
+  'order.created': 'ordering',
+  'order.status_changed': 'ordering',
   'order.items_sent': 'ordering',
 };
 

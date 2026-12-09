@@ -123,6 +123,12 @@ export function createConsoleStream(deps: ConsoleStreamDeps): ConsoleStream {
     socket.on('close', () => clients.delete(socket));
   }
 
+  /** A console that comes back after a drop missed events: it is told to reload instead of being replayed to. */
+  function welcome(socket: WebSocket, session: Session, isReturning: boolean): void {
+    register(socket, session);
+    if (isReturning) send(socket, resyncMessage(new Date()));
+  }
+
   function send(socket: WebSocket, message: ClientMessage): void {
     if (socket.readyState !== WebSocket.OPEN) return;
     if (socket.bufferedAmount > limit) {
@@ -134,15 +140,15 @@ export function createConsoleStream(deps: ConsoleStreamDeps): ConsoleStream {
 
   return {
     onUpgrade(req, socket, head) {
-      const path = new URL(String(req.url), 'http://localhost').pathname;
-      if (path !== CONSOLE_STREAM_PATH) {
+      const url = new URL(String(req.url), 'http://localhost');
+      if (url.pathname !== CONSOLE_STREAM_PATH) {
         reject(socket, '404 Not Found');
         return;
       }
       authorize(deps, req).then(
         (result) => {
           if (typeof result === 'string') reject(socket, result);
-          else wss.handleUpgrade(req, socket, head, (ws) => register(ws, result));
+          else wss.handleUpgrade(req, socket, head, (ws) => welcome(ws, result, url.searchParams.has('since')));
         },
         () => reject(socket, '500 Internal Server Error'),
       );

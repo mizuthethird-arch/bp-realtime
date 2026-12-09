@@ -82,6 +82,36 @@ describe('two realtime instances', () => {
     sockets.forEach((socket) => socket.close());
   });
 
+  it('delivers a new app order within 1 s with a sound cue, and a bar order without one', async () => {
+    const [socket] = await both();
+    const seen: Array<{ type: string; data: Record<string, unknown> }> = [];
+    socket?.on('message', (raw: Buffer) => seen.push(JSON.parse(raw.toString()) as (typeof seen)[number]));
+    const order = (channel: string) =>
+      envelope('order.created', {
+        order_id: `o-${channel}`,
+        number: 7,
+        channel,
+        total_cents: 900,
+        pickup_at: '2026-12-05T10:30:00.000Z',
+      });
+    const sentAt = Date.now();
+    await rabbit.publish('order.created', order('app'));
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(Date.now() - sentAt).toBeLessThan(1000);
+    await rabbit.publish('order.created', order('bar'));
+    await rabbit.publish(
+      'order.status_changed',
+      envelope('order.status_changed', { order_id: 'o-app', from: 'new', to: 'preparing', actor_kind: 'staff' }),
+    );
+    await vi.waitFor(() => expect(seen).toHaveLength(3));
+    expect(seen.map((message) => [message.type, message.data['sound_cue']])).toEqual([
+      ['order.created', true],
+      ['order.created', false],
+      ['order.status_changed', undefined],
+    ]);
+    socket?.close();
+  });
+
   it('delivers an event sent twice only once', async () => {
     const [socket] = await both();
     const seen: string[] = [];
