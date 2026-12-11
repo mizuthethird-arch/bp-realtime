@@ -133,7 +133,11 @@ describe('two realtime instances', () => {
       }),
     );
     await vi.waitFor(() => expect(seen).toHaveLength(1));
-    expect(seen[0]?.data).toMatchObject({ order_id: 'o-full', customer_name: 'Ana', items: [{ name: 'Bocadillo', qty: 2 }] });
+    expect(seen[0]?.data).toMatchObject({
+      order_id: 'o-full',
+      customer_name: 'Ana',
+      items: [{ name: 'Bocadillo', qty: 2 }],
+    });
     expect(seen[0]?.data).not.toHaveProperty('customer_email');
     expect(seen[0]?.data).not.toHaveProperty('customer_phone');
     expect(seen[0]?.data).not.toHaveProperty('customer_id');
