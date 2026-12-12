@@ -112,6 +112,38 @@ describe('two realtime instances', () => {
     socket?.close();
   });
 
+  it('forwards an order.created with customer and lines but never the contact details', async () => {
+    const [socket] = await both();
+    const seen: { type: string; data: Record<string, unknown> }[] = [];
+    socket?.on('message', (raw: Buffer) => seen.push(JSON.parse(raw.toString()) as (typeof seen)[number]));
+    await rabbit.publish(
+      'order.created',
+      envelope('order.created', {
+        order_id: 'o-full',
+        number: 8,
+        channel: 'app',
+        total_cents: 1300,
+        pickup_at: '2026-12-05T10:30:00.000Z',
+        customer_id: 'c-1',
+        customer_name: 'Ana',
+        customer_email: 'ana@example.com',
+        customer_phone: '+34600111222',
+        items: [{ variant_id: 'v', name: 'Bocadillo', qty: 2 }],
+        locale: 'gl',
+      }),
+    );
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]?.data).toMatchObject({
+      order_id: 'o-full',
+      customer_name: 'Ana',
+      items: [{ name: 'Bocadillo', qty: 2 }],
+    });
+    expect(seen[0]?.data).not.toHaveProperty('customer_email');
+    expect(seen[0]?.data).not.toHaveProperty('customer_phone');
+    expect(seen[0]?.data).not.toHaveProperty('customer_id');
+    socket?.close();
+  });
+
   it('delivers an event sent twice only once', async () => {
     const [socket] = await both();
     const seen: string[] = [];

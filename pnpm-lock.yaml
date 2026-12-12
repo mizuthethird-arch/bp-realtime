@@ -181,8 +181,8 @@ importers:
   .:
     dependencies:
       '@barpraza/contracts':
-        specifier: 0.7.0
-        version: 0.7.0
+        specifier: 0.31.0
+        version: 0.31.0
       '@barpraza/service-kit':
         specifier: 0.11.0
         version: 0.11.0(@types/node@26.6.6)
@@ -275,6 +275,9 @@ packages:
 
   '@balena/dockerignore@1.0.2':
     resolution: {integrity: sha512-wMue2Sy4GAVTk6Ic4tJVcnfdau+gx2EnG7S+uAEe+TWJFqE4YoWN4/H8MSLj4eYJKxGg26lZwboEniNiNwZQ6Q==}
+
+  '@barpraza/contracts@0.31.0':
+    resolution: {integrity: sha512-KKxQTUyDv3EjBLzTiEyj4fzMHeQqcLzv+AEWZUPFYrDqohSwHTbGvK8dxUInlYr6WfwcqxLmqCxM1O+7xIgW6w==}
 
   '@barpraza/contracts@0.7.0':
     resolution: {integrity: sha512-0eJ+aDDUxqzYU2ZiZrKWK/bipdRLhr5uPFhhJ887P4pu6M3YPlaHM80lRoA2VuHwXzW8DoNBf0DXPRzEV663kQ==}
@@ -2507,6 +2510,10 @@ snapshots:
       '@babel/helper-validator-identifier': 7.29.7
 
   '@balena/dockerignore@1.0.2': {}
+
+  '@barpraza/contracts@0.31.0':
+    dependencies:
+      zod: 4.6.7
 
   '@barpraza/contracts@0.7.0':
     dependencies:

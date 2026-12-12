@@ -31,8 +31,19 @@ export function readEvent(content: Buffer): Delivery {
   const event = eventSchemas[type].parse(body);
   const base = { id: event.id, venueId: event.venue_id };
   if (event.type === 'device.revoked') return { ...base, kind: 'revoke', deviceId: event.data.device_id };
-  const data = event.type === 'order.created' ? { ...event.data, sound_cue: event.data.channel === 'app' } : event.data;
+  const data = event.type === 'order.created' ? forConsole(event.data) : event.data;
   return { ...base, kind: 'message', message: { type: event.type, data, at: event.occurred_at } };
+}
+
+/** The order.created data a console shows: no customer email, phone or id, plus the sound cue for app orders. */
+function forConsole<
+  T extends { channel: string; customer_email?: unknown; customer_phone?: unknown; customer_id?: unknown },
+>(data: T) {
+  const shown = { ...data, sound_cue: data.channel === 'app' };
+  delete shown.customer_email;
+  delete shown.customer_phone;
+  delete shown.customer_id;
+  return shown;
 }
 
 export function resyncMessage(at: Date): ClientMessage {
