@@ -14,6 +14,7 @@ export interface Realtime {
 }
 
 const HEARTBEAT_MS = 25_000;
+const VALKEY_OPTIONS = { maxRetriesPerRequest: null };
 
 /** Wires one instance: the WebSocket server, the event consumer and the Valkey fan-out. */
 export async function startRealtime(
@@ -22,8 +23,8 @@ export async function startRealtime(
   options: { broker?: Broker; heartbeatMs?: number } = {},
 ): Promise<Realtime> {
   const broker = options.broker ?? createBroker(config.RABBITMQ_URL);
-  const commands = new Redis(config.VALKEY_URL);
-  const subscriber = new Redis(config.VALKEY_URL);
+  const commands = new Redis(config.VALKEY_URL, VALKEY_OPTIONS);
+  const subscriber = new Redis(config.VALKEY_URL, VALKEY_OPTIONS);
   const state = createSharedState(commands, subscriber);
   const onError = (error: unknown) => logger.error({ err: error }, 'realtime failed');
   commands.on('error', onError);
