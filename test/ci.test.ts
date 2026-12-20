@@ -82,3 +82,13 @@ describe('pnpm 12 everywhere', () => {
     expect(readFileSync('scripts/docker-test.sh', 'utf8')).toContain(`pnpm@${pnpmVersion}`);
   });
 });
+
+describe('runtime image upgrades', () => {
+  it('upgrades the Debian packages that Trivy flags', () => {
+    const runtime = readFileSync('Dockerfile', 'utf8').split('AS runtime')[1] ?? '';
+    const upgraded = runtime.match(/--only-upgrade ([^&]+)&&/)?.[1] ?? '';
+    for (const name of ['login', 'passwd']) {
+      expect(upgraded).toMatch(new RegExp(`\\b${name}\\b`));
+    }
+  });
+});
