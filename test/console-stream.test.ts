@@ -85,6 +85,51 @@ describe('upgrade', () => {
   });
 });
 
+const alert = (roles: string[]): Delivery => ({
+  id: 'e3',
+  venueId: VENUE,
+  kind: 'message',
+  roles,
+  message: { type: 'alert.raised', data: { kind: 'late_order', order_id: 'o-1' }, at: message.at },
+});
+
+describe('alerts by role', () => {
+  it('sends an alert only to the consoles whose role it names', async () => {
+    await start();
+    const kitchen = await opened(connect(base, await identity.sign({ role: 'kitchen' })));
+    const floor = await opened(connect(base, await identity.sign({ role: 'floor' })));
+    let leaked = false;
+    floor.on('message', () => {
+      leaked = true;
+    });
+    const got = nextMessage(kitchen);
+    stream.deliver(alert(['kitchen', 'owner']));
+    expect(await got).toEqual({ type: 'alert.raised', data: { kind: 'late_order', order_id: 'o-1' }, at: message.at });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(leaked).toBe(false);
+  });
+
+  it('sends no alert to a console whose token has no role', async () => {
+    await start();
+    const noRole = await opened(connect(base, await identity.sign({ role: 7 })));
+    let leaked = false;
+    noRole.on('message', () => {
+      leaked = true;
+    });
+    stream.deliver(alert(['owner']));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(leaked).toBe(false);
+  });
+
+  it('still sends the other events to every console of the venue', async () => {
+    await start();
+    const floor = await opened(connect(base, await identity.sign({ role: 'floor' })));
+    const got = nextMessage(floor);
+    stream.deliver(toVenue(VENUE));
+    expect(await got).toEqual(message);
+  });
+});
+
 describe('delivery', () => {
   it('sends { type, data, at } only to the consoles of the venue', async () => {
     await start();

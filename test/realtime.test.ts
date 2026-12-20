@@ -144,6 +144,31 @@ describe('two realtime instances', () => {
     socket?.close();
   });
 
+  it('delivers alert.raised only to the roles it names, without the role list', async () => {
+    const kitchen = connect(String(bases[0]), await identity.sign({ role: 'kitchen' }));
+    const floor = connect(String(bases[1]), await identity.sign({ role: 'floor' }));
+    await Promise.all([opened(kitchen), opened(floor)]);
+    const seen: Array<{ type: string; data: Record<string, unknown> }> = [];
+    kitchen.on('message', (raw: Buffer) => seen.push(JSON.parse(raw.toString())));
+    let floorSaw = false;
+    floor.on('message', () => {
+      floorSaw = true;
+    });
+    await rabbit.publish(
+      'alert.raised',
+      envelope('alert.raised', { kind: 'late_order', roles: ['kitchen'], order_id: 'o-9', number: 12, minutes: 11 }),
+    );
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]).toMatchObject({
+      type: 'alert.raised',
+      data: { kind: 'late_order', order_id: 'o-9', number: 12, minutes: 11 },
+    });
+    expect(seen[0]?.data).not.toHaveProperty('roles');
+    expect(floorSaw).toBe(false);
+    kitchen.close();
+    floor.close();
+  });
+
   it('delivers an event sent twice only once', async () => {
     const [socket] = await both();
     const seen: string[] = [];

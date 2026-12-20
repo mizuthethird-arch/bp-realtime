@@ -1,7 +1,7 @@
 import { eventSchemas } from '@barpraza/contracts';
 import { z } from 'zod';
 
-/** The events realtime consumes. All but device.revoked are forwarded to the consoles. */
+/** The events realtime consumes. All but device.revoked are forwarded to the consoles; alert.raised only to the roles it names. */
 export const CONSUMED = [
   'venue.status',
   'device.revoked',
@@ -9,6 +9,7 @@ export const CONSUMED = [
   'order.created',
   'order.status_changed',
   'order.items_sent',
+  'alert.raised',
 ] as const;
 
 export interface ClientMessage {
@@ -19,7 +20,7 @@ export interface ClientMessage {
 
 /** What one event means for the open consoles of a venue. */
 export type Delivery =
-  | { id: string; venueId: string; kind: 'message'; message: ClientMessage }
+  | { id: string; venueId: string; kind: 'message'; message: ClientMessage; roles?: string[] }
   | { id: string; venueId: string; kind: 'revoke'; deviceId: string | null };
 
 const typeOnly = z.looseObject({ type: z.enum(CONSUMED) });
@@ -31,6 +32,10 @@ export function readEvent(content: Buffer): Delivery {
   const event = eventSchemas[type].parse(body);
   const base = { id: event.id, venueId: event.venue_id };
   if (event.type === 'device.revoked') return { ...base, kind: 'revoke', deviceId: event.data.device_id };
+  if (event.type === 'alert.raised') {
+    const { roles, ...data } = event.data;
+    return { ...base, kind: 'message', roles, message: { type: event.type, data, at: event.occurred_at } };
+  }
   const data = event.type === 'order.created' ? forConsole(event.data) : event.data;
   return { ...base, kind: 'message', message: { type: event.type, data, at: event.occurred_at } };
 }
