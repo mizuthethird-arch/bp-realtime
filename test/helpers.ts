@@ -40,6 +40,7 @@ const PRODUCERS: Record<string, string> = {
   'order.created': 'ordering',
   'order.status_changed': 'ordering',
   'order.items_sent': 'ordering',
+  'alert.raised': 'notify',
 };
 
 export function envelope(type: string, data: object, venueId = VENUE) {

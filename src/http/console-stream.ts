@@ -27,6 +27,7 @@ interface Session {
   venueId: string;
   deviceId: string | null;
   sessionId: string | null;
+  role: string | null;
   /** When the access token ends, in milliseconds. */
   endsAt: number;
 }
@@ -73,12 +74,13 @@ async function authorize(deps: ConsoleStreamDeps, req: IncomingMessage): Promise
   if (sessionId !== null && (await deps.isSessionRevoked(sessionId))) return '401 Unauthorized';
   const permissions = claims['permissions'];
   if (!Array.isArray(permissions) || !permissions.includes('orders.view')) return '403 Forbidden';
-  return { venueId, deviceId, sessionId, endsAt: Number(claims.exp) * 1000 };
+  const role = typeof claims['role'] === 'string' ? claims['role'] : null;
+  return { venueId, deviceId, sessionId, role, endsAt: Number(claims.exp) * 1000 };
 }
 
 /**
  * Live feed for the bar console. The upgrade needs an allowed Origin and a staff access cookie with
- * orders.view. Each console gets the events of its venue, is pinged on a fixed interval, and is closed
+ * orders.view. Each console gets the events of its venue (an alert only when its role is named), is pinged on a fixed interval, and is closed
  * with 4401 when its device is revoked or its access token ends.
  */
 export function createConsoleStream(deps: ConsoleStreamDeps): ConsoleStream {
@@ -156,8 +158,10 @@ export function createConsoleStream(deps: ConsoleStreamDeps): ConsoleStream {
     deliver(delivery) {
       for (const [socket, client] of clients) {
         if (client.venueId !== delivery.venueId) continue;
-        if (delivery.kind === 'message') send(socket, delivery.message);
-        else if (client.deviceId !== null && client.deviceId === delivery.deviceId) {
+        if (delivery.kind === 'message') {
+          if (delivery.roles && !(client.role && delivery.roles.includes(client.role))) continue;
+          send(socket, delivery.message);
+        } else if (client.deviceId !== null && client.deviceId === delivery.deviceId) {
           socket.close(SESSION_ENDED, 'session ended');
         }
       }
