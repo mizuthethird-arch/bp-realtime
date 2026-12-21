@@ -144,6 +144,29 @@ describe('two realtime instances', () => {
     socket?.close();
   });
 
+  it('forwards an order.created with a promotion but never the promotion fields', async () => {
+    const [socket] = await both();
+    const seen: { type: string; data: Record<string, unknown> }[] = [];
+    socket?.on('message', (raw: Buffer) => seen.push(JSON.parse(raw.toString()) as (typeof seen)[number]));
+    await rabbit.publish(
+      'order.created',
+      envelope('order.created', {
+        order_id: 'o-promo',
+        number: 9,
+        channel: 'app',
+        total_cents: 1100,
+        pickup_at: '2026-12-05T10:30:00.000Z',
+        promotion_id: 'promo-1',
+        discount_cents: 200,
+      }),
+    );
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]).toMatchObject({ type: 'order.created', data: { order_id: 'o-promo', total_cents: 1100 } });
+    expect(seen[0]?.data).not.toHaveProperty('promotion_id');
+    expect(seen[0]?.data).not.toHaveProperty('discount_cents');
+    socket?.close();
+  });
+
   it('delivers alert.raised only to the roles it names, without the role list', async () => {
     const kitchen = connect(String(bases[0]), await identity.sign({ role: 'kitchen' }));
     const floor = connect(String(bases[1]), await identity.sign({ role: 'floor' }));
