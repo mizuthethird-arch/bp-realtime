@@ -172,6 +172,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@barpraza/contracts': 0.65.1
   glob@>=9.0.0 <=14.0.1: '>=14.0.2'
   minimatch@>=7.0.0 <11.0.1: '>=11.0.1'
   cross-spawn@>=7.0.0 <7.1.1: '>=7.1.1'
@@ -181,8 +182,8 @@ importers:
   .:
     dependencies:
       '@barpraza/contracts':
-        specifier: 0.59.0
-        version: 0.59.0
+        specifier: 0.65.1
+        version: 0.65.1
       '@barpraza/service-kit':
         specifier: 0.11.48
         version: 0.11.48(@types/node@26.6.6)
@@ -276,8 +277,8 @@ packages:
   '@balena/dockerignore@1.0.2':
     resolution: {integrity: sha512-wMue2Sy4GAVTk6Ic4tJVcnfdau+gx2EnG7S+uAEe+TWJFqE4YoWN4/H8MSLj4eYJKxGg26lZwboEniNiNwZQ6Q==}
 
-  '@barpraza/contracts@0.59.0':
-    resolution: {integrity: sha512-D/0NH2N4J8xZOuGJ5iLpFGGNC1r+L2UXIapdmUUfM0iCRuaIUPtATkzZuG61hYFrdPTp3FpImDTXolAjZuvxKQ==}
+  '@barpraza/contracts@0.65.1':
+    resolution: {integrity: sha512-RNxtLOkk/xvxpU4Mzr3yr4Cvv1MaFatijKqgZ9Dz88/1upTADuYdJU+HxoFD3jDNIG2ItyT8up08bHzhAtAckw==}
 
   '@barpraza/service-kit@0.11.48':
     resolution: {integrity: sha512-E5VNaQBLT3iabjepELswXLak+5vzctnHKpTY0lrGIoZezWmcNbx4rqR0QRoGiGBEPfrG2AHKInL0kCVPpTcZFA==}
@@ -2508,13 +2509,13 @@ snapshots:
 
   '@balena/dockerignore@1.0.2': {}
 
-  '@barpraza/contracts@0.59.0':
+  '@barpraza/contracts@0.65.1':
     dependencies:
       zod: 4.6.7
 
   '@barpraza/service-kit@0.11.48(@types/node@26.6.6)':
     dependencies:
-      '@barpraza/contracts': 0.59.0
+      '@barpraza/contracts': 0.65.1
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/exporter-logs-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/exporter-metrics-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
@@ -2542,7 +2543,7 @@ snapshots:
 
   '@barpraza/testing@0.5.62(@types/node@26.6.6)(bare-buffer@3.7.3)':
     dependencies:
-      '@barpraza/contracts': 0.59.0
+      '@barpraza/contracts': 0.65.1
       '@barpraza/service-kit': 0.11.48(@types/node@26.6.6)
       '@testcontainers/mysql': 12.2.2(bare-buffer@3.7.3)
       '@testcontainers/rabbitmq': 12.2.2(bare-buffer@3.7.3)

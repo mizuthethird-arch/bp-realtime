@@ -40,14 +40,16 @@ export function readEvent(content: Buffer): Delivery {
   return { ...base, kind: 'message', message: { type: event.type, data, at: event.occurred_at } };
 }
 
-/** The order.created data a console shows: no customer email, phone or id, plus the sound cue for app orders. */
+/** The order.created data a console shows: no customer email, phone or id and no promotion, plus the sound cue for app orders. */
 function forConsole<
-  T extends { channel: string; customer_email?: unknown; customer_phone?: unknown; customer_id?: unknown },
+  T extends { channel: string; customer_email?: unknown; customer_phone?: unknown; customer_id?: unknown; promotion_id?: unknown; discount_cents?: unknown },
 >(data: T) {
   const shown = { ...data, sound_cue: data.channel === 'app' };
   delete shown.customer_email;
   delete shown.customer_phone;
   delete shown.customer_id;
+  delete shown.promotion_id;
+  delete shown.discount_cents;
   return shown;
 }
 
