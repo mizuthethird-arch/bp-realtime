@@ -45,6 +45,25 @@ describe('readEvent', () => {
     });
   });
 
+  it('reads the lines sent to the kitchen with modifiers, and forwards none of them', () => {
+    const data = { order_id: 'o-1', item_ids: ['i-1'], station: 'kitchen' };
+    const event = envelope('order.items_sent', {
+      ...data,
+      ticket: {
+        number: '12',
+        channel: 'table',
+        table_label: '4',
+        items: [{ id: 'i-1', name: 'Hamburguesa', qty: 1, note: null, modifiers: ['Muy hecha', 'Queso'] }],
+      },
+    });
+    expect(readEvent(Buffer.from(JSON.stringify(event)))).toEqual({
+      id: event.id,
+      venueId: event.venue_id,
+      kind: 'message',
+      message: { type: 'order.items_sent', data, at: event.occurred_at },
+    });
+  });
+
   it('reads a failed print as a message for every role, with all its data', () => {
     const data = {
       job_id: 'j-1',
