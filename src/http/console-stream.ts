@@ -28,6 +28,8 @@ interface Session {
   deviceId: string | null;
   sessionId: string | null;
   role: string | null;
+  /** A TV holds display.view alone: it only learns that some order changed. */
+  isDisplay: boolean;
   /** When the access token ends, in milliseconds. */
   endsAt: number;
 }
@@ -73,14 +75,16 @@ async function authorize(deps: ConsoleStreamDeps, req: IncomingMessage): Promise
   const sessionId = typeof claims['sid'] === 'string' ? claims['sid'] : null;
   if (sessionId !== null && (await deps.isSessionRevoked(sessionId))) return '401 Unauthorized';
   const permissions = claims['permissions'];
-  if (!Array.isArray(permissions) || !permissions.includes('orders.view')) return '403 Forbidden';
+  if (!Array.isArray(permissions)) return '403 Forbidden';
+  const isDisplay = !permissions.includes('orders.view');
+  if (isDisplay && !permissions.includes('display.view')) return '403 Forbidden';
   const role = typeof claims['role'] === 'string' ? claims['role'] : null;
-  return { venueId, deviceId, sessionId, role, endsAt: Number(claims.exp) * 1000 };
+  return { venueId, deviceId, sessionId, role, isDisplay, endsAt: Number(claims.exp) * 1000 };
 }
 
 /**
  * Live feed for the bar console. The upgrade needs an allowed Origin and a staff access cookie with
- * orders.view. Each console gets the events of its venue (an alert only when its role is named), is pinged on a fixed interval, and is closed
+ * orders.view, or display.view for a TV, which gets order.status_changed without its data. Each console gets the events of its venue (an alert only when its role is named), is pinged on a fixed interval, and is closed
  * with 4401 when its device is revoked or its access token ends.
  */
 export function createConsoleStream(deps: ConsoleStreamDeps): ConsoleStream {
@@ -160,7 +164,8 @@ export function createConsoleStream(deps: ConsoleStreamDeps): ConsoleStream {
         if (client.venueId !== delivery.venueId) continue;
         if (delivery.kind === 'message') {
           if (delivery.roles && !(client.role && delivery.roles.includes(client.role))) continue;
-          send(socket, delivery.message);
+          if (!client.isDisplay) send(socket, delivery.message);
+          else if (delivery.message.type === 'order.status_changed') send(socket, { ...delivery.message, data: {} });
         } else if (client.deviceId !== null && client.deviceId === delivery.deviceId) {
           socket.close(SESSION_ENDED, 'session ended');
         }
