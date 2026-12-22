@@ -2,7 +2,7 @@
 
 The live feed of the bar console: `GET /api/v1/console/stream` (WebSocket). Stateless: no database.
 
-- The upgrade needs an allowed Origin, the staff access cookie and `orders.view`.
+- The upgrade needs an allowed Origin, the staff access cookie and `orders.view`, or `display.view` for a TV, which only gets `order.status_changed` without data and `resync`.
 - Consumes `venue.status`, `device.revoked`, `menu.availability`, `order.created`, `order.status_changed` and `order.items_sent` from the quorum queue `realtime.events`; event ids are remembered in Valkey for 24 h.
 - Each event goes through the Valkey channel `rt:<venue_id>`, so every instance delivers it to its own consoles as `{ type, data, at }`.
 - A console is closed with code 4401 when its device is revoked or its access token ends.
