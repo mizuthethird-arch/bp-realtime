@@ -195,6 +195,27 @@ describe('two realtime instances', () => {
     floor.close();
   });
 
+  it('delivers a failed print to both consoles, whatever their role', async () => {
+    const sockets = [
+      connect(String(bases[0]), await identity.sign({ role: 'kitchen' })),
+      connect(String(bases[1]), await identity.sign({ role: 'floor' })),
+    ];
+    await Promise.all(sockets.map(opened));
+    const messages = sockets.map(nextMessage);
+    const event = envelope('print.failed', {
+      job_id: 'j-1',
+      printer_id: 'p-1',
+      error: 'printer_offline',
+      printer_name: 'Cocina',
+      pending_jobs: 2,
+    });
+    await rabbit.publish('print.failed', event);
+    for (const message of await Promise.all(messages)) {
+      expect(message).toEqual({ type: 'print.failed', data: event.data, at: event.occurred_at });
+    }
+    sockets.forEach((socket) => socket.close());
+  });
+
   it('delivers an event sent twice only once', async () => {
     const [socket] = await both();
     const seen: string[] = [];
