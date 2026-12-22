@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { readEvent } from '../src/domain/events.js';
+import { envelope } from './helpers.js';
 
 describe('readEvent', () => {
   it('reads a low rating alert as a message for the owner, without the role list', () => {
@@ -22,6 +23,42 @@ describe('readEvent', () => {
         data: { kind: 'low_rating', order_id: 'o-1', number: 44, rating: 2 },
         at: '2026-12-21T12:00:00.000Z',
       },
+    });
+  });
+
+  it('reads the lines sent to the kitchen without the ticket the printer needs', () => {
+    const data = { order_id: 'o-1', item_ids: ['i-1'], station: 'kitchen' };
+    const event = envelope('order.items_sent', {
+      ...data,
+      ticket: {
+        number: '12',
+        channel: 'table',
+        table_label: '4',
+        items: [{ id: 'i-1', name: 'Pulpo á feira', qty: 2, note: null }],
+      },
+    });
+    expect(readEvent(Buffer.from(JSON.stringify(event)))).toEqual({
+      id: event.id,
+      venueId: event.venue_id,
+      kind: 'message',
+      message: { type: 'order.items_sent', data, at: event.occurred_at },
+    });
+  });
+
+  it('reads a failed print as a message for every role, with all its data', () => {
+    const data = {
+      job_id: 'j-1',
+      printer_id: 'p-1',
+      error: 'paper_out',
+      printer_name: 'Cocina',
+      pending_jobs: 2,
+    };
+    const event = envelope('print.failed', data);
+    expect(readEvent(Buffer.from(JSON.stringify(event)))).toEqual({
+      id: event.id,
+      venueId: event.venue_id,
+      kind: 'message',
+      message: { type: 'print.failed', data, at: event.occurred_at },
     });
   });
 });

@@ -10,6 +10,7 @@ export const CONSUMED = [
   'order.status_changed',
   'order.items_sent',
   'alert.raised',
+  'print.failed',
 ] as const;
 
 export interface ClientMessage {
@@ -35,6 +36,14 @@ export function readEvent(content: Buffer): Delivery {
   if (event.type === 'alert.raised') {
     const { roles, ...data } = event.data;
     return { ...base, kind: 'message', roles, message: { type: event.type, data, at: event.occurred_at } };
+  }
+  if (event.type === 'order.items_sent') {
+    const { order_id, item_ids, station } = event.data;
+    return {
+      ...base,
+      kind: 'message',
+      message: { type: event.type, data: { order_id, item_ids, station }, at: event.occurred_at },
+    };
   }
   const data = event.type === 'order.created' ? forConsole(event.data) : event.data;
   return { ...base, kind: 'message', message: { type: event.type, data, at: event.occurred_at } };
