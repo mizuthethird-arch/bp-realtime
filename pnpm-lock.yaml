@@ -186,8 +186,8 @@ importers:
         specifier: 0.80.0
         version: 0.80.0
       '@barpraza/service-kit':
-        specifier: 0.12.2
-        version: 0.12.2(@types/node@26.6.6)
+        specifier: 0.12.6
+        version: 0.12.6(@types/node@26.6.6)
       express:
         specifier: 5.3.0
         version: 5.3.0
@@ -285,8 +285,8 @@ packages:
     resolution: {integrity: sha512-Mm/Km2pyhqTUmRGFX6CXleVC/G26JaXiJ+J/lrxsoWTubB0Mn/l6+GyyYQweT2otAcYXHbg88hk/HD4S26LCIA==}
     hasBin: true
 
-  '@barpraza/service-kit@0.12.2':
-    resolution: {integrity: sha512-OV+4RS8Rooxreezuf+QsZ8bvKpVB9+pSdndBgdpgpA8MAUcsdMw5cGUvslBxRfuz3teNd7KnYqsX0BnpsPF9Kw==}
+  '@barpraza/service-kit@0.12.6':
+    resolution: {integrity: sha512-HEc7khveU1jgyei/7CuTT/Fu+rcClpQx6KbWp3a26CErv/1cqJerajJ7t2MjG/iBGePTUhJ0OghSa29mQLjs5g==}
     hasBin: true
 
   '@barpraza/testing@0.5.64':
@@ -2542,7 +2542,7 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@barpraza/service-kit@0.12.2(@types/node@26.6.6)':
+  '@barpraza/service-kit@0.12.6(@types/node@26.6.6)':
     dependencies:
       '@barpraza/contracts': 0.80.0
       '@opentelemetry/api': 1.10.0

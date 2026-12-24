@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@barpraza/contracts": "0.80.0",
-    "@barpraza/service-kit": "0.12.2",
+    "@barpraza/service-kit": "0.12.6",
     "express": "5.3.0",
     "ioredis": "6.0.0",
     "pino": "10.4.0",
