@@ -93,16 +93,21 @@ describe('what a display receives', () => {
     expect(await got).toEqual(STATUS_CHANGED);
   });
 
-  it.each(['order.created', 'order.items_sent', 'alert.raised', 'venue.status', 'menu.availability', 'print.failed'])(
-    'never gets %s',
-    async (type) => {
-      await start();
-      const got = nextMessage(await openTv());
-      stream.deliver(event(type));
-      stream.deliver(event('order.status_changed'));
-      expect(await got).toEqual(STATUS_CHANGED);
-    },
-  );
+  it.each([
+    'order.created',
+    'order.items_sent',
+    'alert.raised',
+    'venue.status',
+    'menu.availability',
+    'print.failed',
+    'table.called',
+  ])('never gets %s', async (type) => {
+    await start();
+    const got = nextMessage(await openTv());
+    stream.deliver(event(type));
+    stream.deliver(event('order.status_changed'));
+    expect(await got).toEqual(STATUS_CHANGED);
+  });
 
   it('never gets an alert, even one that names its role', async () => {
     await start();

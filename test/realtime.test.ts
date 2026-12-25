@@ -216,6 +216,25 @@ describe('two realtime instances', () => {
     sockets.forEach((socket) => socket.close());
   });
 
+  it('delivers the call of a table to both consoles, whatever their role', async () => {
+    const sockets = [
+      connect(String(bases[0]), await identity.sign({ role: 'kitchen' })),
+      connect(String(bases[1]), await identity.sign({ role: 'floor' })),
+    ];
+    await Promise.all(sockets.map(opened));
+    const messages = sockets.map(nextMessage);
+    const event = envelope('table.called', {
+      table_id: '44444444-4444-4444-8444-444444444444',
+      table_label: '4',
+      kind: 'bill',
+    });
+    await rabbit.publish('table.called', event);
+    for (const message of await Promise.all(messages)) {
+      expect(message).toEqual({ type: 'table.called', data: event.data, at: event.occurred_at });
+    }
+    sockets.forEach((socket) => socket.close());
+  });
+
   it('delivers an event sent twice only once', async () => {
     const [socket] = await both();
     const seen: string[] = [];
