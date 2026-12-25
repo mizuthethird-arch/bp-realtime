@@ -11,6 +11,7 @@ export const CONSUMED = [
   'order.items_sent',
   'alert.raised',
   'print.failed',
+  'table.called',
 ] as const;
 
 export interface ClientMessage {

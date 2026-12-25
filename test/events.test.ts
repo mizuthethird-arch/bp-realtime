@@ -80,4 +80,24 @@ describe('readEvent', () => {
       message: { type: 'print.failed', data, at: event.occurred_at },
     });
   });
+
+  it.each(['waiter', 'bill'])('reads a table that calls for the %s as a message for every role', (kind) => {
+    const data = { table_id: '44444444-4444-4444-8444-444444444444', table_label: '4', kind };
+    const event = envelope('table.called', data);
+    expect(readEvent(Buffer.from(JSON.stringify(event)))).toEqual({
+      id: event.id,
+      venueId: event.venue_id,
+      kind: 'message',
+      message: { type: 'table.called', data, at: event.occurred_at },
+    });
+  });
+
+  it.each([
+    ['an unknown kind', { kind: 'manager' }],
+    ['no label', { table_label: undefined }],
+    ['more than the contract says', { customer_name: 'Ana' }],
+  ])('refuses a table call with %s', (_name, change) => {
+    const data = { table_id: '44444444-4444-4444-8444-444444444444', table_label: '4', kind: 'waiter', ...change };
+    expect(() => readEvent(Buffer.from(JSON.stringify(envelope('table.called', data))))).toThrow();
+  });
 });
